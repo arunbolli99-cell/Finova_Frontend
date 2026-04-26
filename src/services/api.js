@@ -1,0 +1,65 @@
+/**
+ * src/services/api.js
+ * =====================
+ * Centralised Axios API client.
+ * All requests go through /api/ (proxied to Django by Vite).
+ * Consistent error handling — every rejection has { message, status }.
+ */
+
+import axios from 'axios'
+
+const api = axios.create({
+  baseURL: '/api',
+  timeout: 30000,
+  headers: { 'Content-Type': 'application/json' },
+})
+
+// Response interceptor — normalise errors
+api.interceptors.response.use(
+  (response) => response.data,
+  (error) => {
+    const message =
+      error.response?.data?.error ||
+      error.response?.data?.detail ||
+      error.message ||
+      'An unexpected error occurred.'
+    return Promise.reject({ message, status: error.response?.status ?? 0 })
+  }
+)
+
+// ── Stock Endpoints ──────────────────────────────────────────
+
+export const fetchQuote = (symbol) =>
+  api.get(`/stock/${symbol}/`)
+
+export const fetchHistory = (symbol, period = '30d') =>
+  api.get(`/history/${symbol}/`, { params: { period } })
+
+export const fetchNews = (symbol, company = '') =>
+  api.get(`/news/${symbol}/`, { params: { company } })
+
+export const runBacktest = (payload) =>
+  api.post('/backtest/', payload)
+
+export const analysePortfolio = (holdings) =>
+  api.post('/portfolio/analyse/', { holdings })
+
+export const fetchHistoryAnalysis = (symbol) =>
+  api.get(`/analysis/history/${symbol}/`)
+
+// ── User Data Endpoints ─────────────────────────────────────
+
+export const fetchHoldings = () => api.get('/portfolio/holdings/')
+export const addHolding = (symbol, quantity, avg_buy_price, purchase_date) => 
+  api.post('/portfolio/holdings/', { symbol, quantity, avg_buy_price, purchase_date })
+export const removeHolding = (symbol) => 
+  api.delete('/portfolio/holdings/', { data: { symbol } })
+
+export const fetchWatchlist = () => api.get('/watchlist/')
+export const addWatchlistItem = (symbol) => api.post('/watchlist/', { symbol })
+export const removeWatchlistItem = (symbol) => api.delete('/watchlist/', { data: { symbol } })
+
+export const fetchProfile = () => api.get('/auth/profile/')
+export const updateProfile = (data) => api.put('/auth/profile/', data)
+
+export default api
