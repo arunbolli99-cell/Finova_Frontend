@@ -8,8 +8,11 @@
 
 import axios from 'axios'
 
+const rawBaseURL = import.meta.env.VITE_API_URL || (import.meta.env.PROD ? 'https://finova-backend-cvj3.onrender.com/api' : '/api')
+const baseURL = rawBaseURL.endsWith('/') ? rawBaseURL.slice(0, -1) : rawBaseURL
+
 const api = axios.create({
-  baseURL: '/api',
+  baseURL,
   timeout: 30000,
   headers: { 'Content-Type': 'application/json' },
 })
