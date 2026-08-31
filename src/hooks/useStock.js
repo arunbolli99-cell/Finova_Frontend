@@ -49,10 +49,10 @@ export const useBacktest = () =>
 
 export const usePortfolio = (holdings) =>
   useQuery({
-    queryKey: ['portfolio', 'analysis', holdings?.map(h => h.symbol).sort().join(',')],
+    queryKey: ['portfolio', 'analysis', JSON.stringify(holdings?.map(h => ({ s: h.symbol, q: h.quantity, p: h.avg_buy_price })))],
     queryFn: () => analysePortfolio(holdings),
     enabled: !!holdings && holdings.length > 0,
-    staleTime: 5 * 60_000, // 5 min cache
+    staleTime: 30_000,
   })
 
 // Custom hook to fetch multiple quotes in parallel

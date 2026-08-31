@@ -91,12 +91,21 @@ export default function PortfolioPanel() {
   const [editingIndex, setEditingIndex] = useState(null)
   const [editRowData, setEditRowData] = useState({ quantity: '', avg_buy_price: '' })
 
-  // Sync internal state with hook data
+  // Sync internal state with hook data or guest storage
   useEffect(() => {
-    if (holdingsQuery.data) {
+    if (user && holdingsQuery.data) {
       setHoldings(holdingsQuery.data)
+    } else if (!user) {
+      try {
+        const saved = localStorage.getItem('finova_guest_holdings')
+        if (saved) {
+          setHoldings(JSON.parse(saved))
+        }
+      } catch (e) {
+        console.error("Could not load guest holdings", e)
+      }
     }
-  }, [holdingsQuery.data])
+  }, [holdingsQuery.data, user])
 
   useEffect(() => {
     let stale = false;
@@ -117,14 +126,16 @@ export default function PortfolioPanel() {
 
   const addRow = async () => {
     if (!newRow.symbol) return
-    const newH = { ...newRow, quantity: Number(newRow.quantity), avg_buy_price: Number(newRow.avg_buy_price) }
+    const newH = { ...newRow, quantity: Number(newRow.quantity) || 1, avg_buy_price: Number(newRow.avg_buy_price) || 0 }
     
     try {
       if (user) {
-        await addHolding(newH.symbol, newH.quantity, newH.avg_buy_price, newRow.purchase_date)
+        await holdingsQuery.add.mutateAsync(newH)
+      } else {
+        const updated = [...holdings, newH]
+        setHoldings(updated)
+        localStorage.setItem('finova_guest_holdings', JSON.stringify(updated))
       }
-      const updated = [...holdings, newH]
-      setHoldings(updated)
       setNewRow({ symbol: '', quantity: '', avg_buy_price: '', purchase_date: new Date().toISOString().split('T')[0] })
       setIsAdding(false)
     } catch (err) {
@@ -134,11 +145,17 @@ export default function PortfolioPanel() {
 
   const removeRow = async (i) => {
     const symbol = holdings[i].symbol
-    if (user) {
-      await removeHolding(symbol)
+    try {
+      if (user) {
+        await holdingsQuery.remove.mutateAsync(symbol)
+      } else {
+        const updated = holdings.filter((_, idx) => idx !== i)
+        setHoldings(updated)
+        localStorage.setItem('finova_guest_holdings', JSON.stringify(updated))
+      }
+    } catch (err) {
+      alert(err.message || "Failed to remove stock.")
     }
-    const updated = holdings.filter((_, idx) => idx !== i)
-    setHoldings(updated)
   }
   
   const startEdit = (i, h, e) => {
@@ -155,12 +172,18 @@ export default function PortfolioPanel() {
     
     try {
       if (user) {
-        // Re-use addHolding for upsert since backend supports it
-        await addHolding(symbol, newQty, newPrice, holdings[i].purchase_date || new Date().toISOString().split('T')[0])
+        await holdingsQuery.add.mutateAsync({
+          symbol,
+          quantity: newQty,
+          avg_buy_price: newPrice,
+          purchase_date: holdings[i].purchase_date || new Date().toISOString().split('T')[0]
+        })
+      } else {
+        const updated = [...holdings]
+        updated[i] = { ...updated[i], quantity: newQty, avg_buy_price: newPrice }
+        setHoldings(updated)
+        localStorage.setItem('finova_guest_holdings', JSON.stringify(updated))
       }
-      const updated = [...holdings]
-      updated[i] = { ...updated[i], quantity: newQty, avg_buy_price: newPrice }
-      setHoldings(updated)
       setEditingIndex(null)
     } catch (err) {
       alert(err.message || "Failed to update stock.")
