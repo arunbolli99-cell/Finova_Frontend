@@ -70,9 +70,11 @@ export const useMultipleQuotes = (symbols) => {
 
 export const useWatchlist = () => {
   const queryClient = useQueryClient()
+  const token = localStorage.getItem('finova_token')
   const query = useQuery({
     queryKey: ['watchlist'],
     queryFn: fetchWatchlist,
+    enabled: !!token,
     staleTime: 60_000,
     select: (d) => d.watchlist || [],
   })
@@ -92,9 +94,11 @@ export const useWatchlist = () => {
 
 export const useHoldings = () => {
   const queryClient = useQueryClient()
+  const token = localStorage.getItem('finova_token')
   const query = useQuery({
     queryKey: ['portfolio', 'holdings'],
     queryFn: fetchHoldings,
+    enabled: !!token,
     select: (d) => d.holdings || [],
   })
 

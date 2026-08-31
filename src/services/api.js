@@ -17,6 +17,18 @@ const api = axios.create({
   headers: { 'Content-Type': 'application/json' },
 })
 
+// Request interceptor — attach token if present
+api.interceptors.request.use(
+  (config) => {
+    const token = localStorage.getItem('finova_token')
+    if (token) {
+      config.headers.Authorization = `Token ${token}`
+    }
+    return config
+  },
+  (error) => Promise.reject(error)
+)
+
 // Response interceptor — normalise errors
 api.interceptors.response.use(
   (response) => response.data,
