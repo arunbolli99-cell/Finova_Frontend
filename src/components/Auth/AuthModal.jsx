@@ -18,21 +18,35 @@ export default function AuthModal({ isOpen, onClose }) {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    setLoading(true);
+    if (loading) return;
     setError(null);
+
+    const trimmedUsername = (formData.username || '').trim();
+    if (!trimmedUsername) {
+      setError('Username is required.');
+      return;
+    }
+
+    if (!formData.password || formData.password.length < 6) {
+      setError('Password must be at least 6 characters.');
+      return;
+    }
+
+    setLoading(true);
     try {
       if (isLogin) {
-        await login(formData.username, formData.password);
+        await login(trimmedUsername, formData.password);
       } else {
-        await signup(formData.username, formData.password, formData.email);
+        await signup(trimmedUsername, formData.password, formData.email);
       }
       onClose();
     } catch (err) {
-      setError(err.message || 'An error occurred. Please try again.');
+      setError(err?.message || 'Authentication failed. Please check your details and try again.');
     } finally {
       setLoading(false);
     }
   };
+
 
   return (
     <div className="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex flex-col items-center justify-center p-4">

@@ -33,12 +33,25 @@ api.interceptors.request.use(
 api.interceptors.response.use(
   (response) => response.data,
   (error) => {
-    const message =
-      error.response?.data?.error ||
-      error.response?.data?.detail ||
-      error.message ||
-      'An unexpected error occurred.'
-    return Promise.reject({ message, status: error.response?.status ?? 0 })
+    let message = 'An unexpected error occurred.';
+    if (error.response?.data) {
+      const data = error.response.data;
+      if (typeof data === 'string') {
+        message = data;
+      } else if (data.error) {
+        message = data.error;
+      } else if (data.detail) {
+        message = data.detail;
+      } else if (typeof data === 'object') {
+        const values = Object.values(data).flat();
+        if (values.length > 0) {
+          message = values.join(' ');
+        }
+      }
+    } else if (error.message) {
+      message = error.message;
+    }
+    return Promise.reject({ message, status: error.response?.status ?? 0 });
   }
 )
 
