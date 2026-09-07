@@ -233,8 +233,12 @@ export default function StockDetailPanel({ symbol, onBack }) {
            )}
         </div>
         
-        {news.isLoading ? <LoadingSpinner text="Analyzing news sentiment..." /> :
-         news.data ? <NewsFeed data={news.data} /> : <ErrorCard message="News currently unavailable" />}
+        <NewsFeed 
+          data={news.data} 
+          isLoading={news.isLoading} 
+          isError={news.isError} 
+          onRetry={() => news.refetch()} 
+        />
       </div>
     </div>
   );
